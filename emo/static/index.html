@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMO — Emergent Modularity in MoE</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-brand">
+    <h1>EMO<span class="accent">:</span> Emergent Modularity</h1>
+    <p class="subtitle">Pretraining Mixture of Experts with Document-Level Routing</p>
+  </div>
+  <nav class="tab-nav" role="tablist">
+    <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
+    <button class="tab-btn" data-tab="expert-map" role="tab" aria-selected="false">Expert Map</button>
+    <button class="tab-btn" data-tab="routing" role="tab" aria-selected="false">Routing</button>
+    <button class="tab-btn" data-tab="benchmark" role="tab" aria-selected="false">Subset Benchmark</button>
+    <button class="tab-btn" data-tab="composition" role="tab" aria-selected="false">Composition</button>
+  </nav>
+</header>
+
+<main class="app-main">
+
+  <!-- ===== DASHBOARD TAB ===== -->
+  <section id="tab-dashboard" class="tab-content active" role="tabpanel">
+    <div class="metrics-row">
+      <div class="metric-card">
+        <span class="metric-label">Total Experts</span>
+        <span class="metric-value" id="metric-total-experts">64</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Active per Input</span>
+        <span class="metric-value" id="metric-active-experts">8</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Domains</span>
+        <span class="metric-value" id="metric-domains">5</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Training Steps</span>
+        <span class="metric-value" id="metric-training-steps">0</span>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="card">
+        <h2>Expert Cluster Summary</h2>
+        <p class="card-desc">Experts grouped by their primary domain specialization.</p>
+        <div id="cluster-summary" class="cluster-summary">
+          <div class="cluster-row"><span class="domain-dot" style="background:#10b981"></span> CODE <span class="cluster-count" id="cluster-code">—</span></div>
+          <div class="cluster-row"><span class="domain-dot" style="background:#3b82f6"></span> MATH <span class="cluster-count" id="cluster-math">—</span></div>
+          <div class="cluster-row"><span class="domain-dot" style="background:#f59e0b"></span> SCIENCE <span class="cluster-count" id="cluster-science">—</span></div>
+          <div class="cluster-row"><span class="domain-dot" style="background:#ec4899"></span> LANGUAGE <span class="cluster-count" id="cluster-language">—</span></div>
+          <div class="cluster-row"><span class="domain-dot" style="background:#8b5cf6"></span> KNOWLEDGE <span class="cluster-count" id="cluster-knowledge">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Experiments</h2>
+        <div class="table-wrap">
+          <table id="experiments-table">
+            <thead>
+              <tr><th>Time</th><th>Type</th><th>Result</th></tr>
+            </thead>
+            <tbody id="experiments-tbody">
+              <tr><td colspan="3" class="empty-msg">No experiments yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== EXPERT MAP TAB ===== -->
+  <section id="tab-expert-map" class="tab-content" role="tabpanel">
+    <div class="expert-map-layout">
+      <div class="card">
+        <h2>Expert Grid <span class="badge">8×8 = 64 experts</span></h2>
+        <p class="card-desc">Each cell shows one expert, colored by primary domain. Click to inspect.</p>
+        <div id="expert-map-grid" class="expert-grid-container"></div>
+        <div class="domain-legend" id="domain-legend">
+          <span class="legend-item"><span class="domain-dot" style="background:#10b981"></span>Code</span>
+          <span class="legend-item"><span class="domain-dot" style="background:#3b82f6"></span>Math</span>
+          <span class="legend-item"><span class="domain-dot" style="background:#f59e0b"></span>Science</span>
+          <span class="legend-item"><span class="domain-dot" style="background:#ec4899"></span>Language</span>
+          <span class="legend-item"><span class="domain-dot" style="background:#8b5cf6"></span>Knowledge</span>
+        </div>
+      </div>
+      <div class="card expert-detail-panel" id="expert-detail-panel">
+        <h2>Expert Detail</h2>
+        <p class="card-desc" id="expert-detail-label">Click an expert on the grid to view its specialization profile.</p>
+        <canvas id="expert-spec-chart" width="400" height="260"></canvas>
+        <div id="expert-detail-info"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ROUTING TAB ===== -->
+  <section id="tab-routing" class="tab-content" role="tabpanel">
+    <div class="routing-input-row">
+      <div class="card routing-input-card">
+        <h2>Route a Document</h2>
+        <label for="route-text">Document Text</label>
+        <textarea id="route-text" rows="5" placeholder="Paste or type a document to route through the model…"></textarea>
+        <div class="input-row">
+          <div class="field">
+            <label for="route-domain">Domain</label>
+            <select id="route-domain">
+              <option value="CODE">CODE</option>
+              <option value="MATH">MATH</option>
+              <option value="SCIENCE">SCIENCE</option>
+              <option value="LANGUAGE">LANGUAGE</option>
+              <option value="KNOWLEDGE">KNOWLEDGE</option>
+            </select>
+          </div>
+          <button id="route-btn" class="btn btn-primary">Route Document</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="routing-results-row">
+      <div class="card">
+        <h2>Activated Experts</h2>
+        <div id="routing-grid" class="expert-grid-container"></div>
+      </div>
+      <div class="card">
+        <h2>Gating Weights</h2>
+        <canvas id="routing-bars-chart" width="400" height="260"></canvas>
+      </div>
+    </div>
+
+    <div class="routing-metrics-row">
+      <div class="metric-card">
+        <span class="metric-label">Routing Entropy</span>
+        <span class="metric-value" id="routing-entropy">—</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Domain Alignment</span>
+        <span class="metric-value" id="routing-alignment">—</span>
+      </div>
+    </div>
+
+    <div class="routing-compare-row">
+      <div class="card card-wide">
+        <h2>Document-Level vs Token-Level Routing</h2>
+        <p class="card-desc">Side-by-side comparison of routing strategies.</p>
+        <div class="compare-panels">
+          <div class="compare-panel">
+            <h3>Document-Level (EMO)</h3>
+            <div id="compare-doc-grid" class="expert-grid-container mini-grid"></div>
+            <p class="compare-stat" id="compare-doc-stat"></p>
+          </div>
+          <div class="compare-divider"></div>
+          <div class="compare-panel">
+            <h3>Token-Level (Standard)</h3>
+            <div id="compare-tok-grid" class="expert-grid-container mini-grid"></div>
+            <p class="compare-stat" id="compare-tok-stat"></p>
+          </div>
+        </div>
+        <button id="compare-btn" class="btn btn-secondary">Compare Routing</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SUBSET BENCHMARK TAB ===== -->
+  <section id="tab-benchmark" class="tab-content" role="tabpanel">
+    <div class="benchmark-controls card">
+      <h2>Expert Retention Benchmark</h2>
+      <p class="card-desc">Test model performance at different expert retention levels.</p>
+      <div class="retention-checks">
+        <label class="check-label"><input type="checkbox" class="retention-cb" value="100" checked> 100%</label>
+        <label class="check-label"><input type="checkbox" class="retention-cb" value="75" checked> 75%</label>
+        <label class="check-label"><input type="checkbox" class="retention-cb" value="50" checked> 50%</label>
+        <label class="check-label"><input type="checkbox" class="retention-cb" value="25" checked> 25%</label>
+        <label class="check-label"><input type="checkbox" class="retention-cb" value="12.5" checked> 12.5%</label>
+      </div>
+      <button id="benchmark-btn" class="btn btn-primary">Run Benchmark</button>
+    </div>
+
+    <div class="benchmark-charts">
+      <div class="card card-large">
+        <h2>Retention Curve</h2>
+        <p class="card-desc">Accuracy vs expert retention %. EMO retains 97-99% accuracy at 25% experts.</p>
+        <div class="chart-area-large">
+          <canvas id="retention-curve-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="benchmark-details">
+      <div class="card">
+        <h2>Per-Domain Breakdown</h2>
+        <canvas id="domain-bars-chart" width="500" height="300"></canvas>
+      </div>
+      <div class="card memory-card">
+        <h2>Memory Savings</h2>
+        <div id="memory-savings" class="memory-savings">
+          <span class="memory-pct" id="memory-pct">—</span>
+          <span class="memory-desc" id="memory-desc">Select retention level to see savings</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== COMPOSITION TAB ===== -->
+  <section id="tab-composition" class="tab-content" role="tabpanel">
+    <div class="composition-layout">
+      <div class="card">
+        <h2>Select Experts</h2>
+        <p class="card-desc">Check experts on the grid or enter IDs below to compose a sub-model.</p>
+        <div id="composition-grid" class="expert-grid-container"></div>
+        <div class="comp-input-row">
+          <label for="comp-ids-input">Expert IDs (comma-separated)</label>
+          <input id="comp-ids-input" type="text" placeholder="e.g. 0,3,7,12,31,45,50,61">
+        </div>
+        <button id="compose-btn" class="btn btn-primary">Test Composition</button>
+      </div>
+
+      <div class="card">
+        <h2>Composition Performance</h2>
+        <canvas id="composition-radar-chart" width="400" height="350"></canvas>
+        <div id="composition-result" class="composition-result"></div>
+      </div>
+    </div>
+
+    <div class="card card-wide">
+      <h2>Find Optimal Expert Set</h2>
+      <p class="card-desc">Select target domains and budget to get a recommended expert set.</p>
+      <div class="optimal-controls">
+        <div class="field">
+          <label>Target Domains</label>
+          <div class="domain-checks">
+            <label class="check-label"><input type="checkbox" class="opt-domain-cb" value="CODE"> CODE</label>
+            <label class="check-label"><input type="checkbox" class="opt-domain-cb" value="MATH"> MATH</label>
+            <label class="check-label"><input type="checkbox" class="opt-domain-cb" value="SCIENCE"> SCIENCE</label>
+            <label class="check-label"><input type="checkbox" class="opt-domain-cb" value="LANGUAGE"> LANGUAGE</label>
+            <label class="check-label"><input type="checkbox" class="opt-domain-cb" value="KNOWLEDGE"> KNOWLEDGE</label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="budget-slider">Expert Budget: <span id="budget-value">16</span></label>
+          <input type="range" id="budget-slider" min="4" max="32" step="1" value="16">
+        </div>
+        <button id="find-optimal-btn" class="btn btn-secondary">Find Optimal</button>
+      </div>
+      <div id="optimal-result" class="optimal-result"></div>
+    </div>
+  </section>
+
+</main>
+
+<div id="loading-overlay" class="loading-overlay hidden">
+  <div class="spinner"></div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
